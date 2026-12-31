@@ -1,0 +1,158 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          LIBNAME UTD '.'; run;
+NOTE: Libref UTD was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_ec62500e0b3e4f799b37b9cc0b871794
+5
+6          /* sample rows of the columns this script clusters on, taken from TestGroup3_clus_final.csv */
+7          data utd.cricketnew;
+8            infile datalines dsd truncover;
+9            input DATA_USED_1MONTH DATA_3MONTH_TO_DEACT NUM_IVR_CALLS AVG_IVR_DURATION CALL_3MONTHS_TO_DEACT CALLS_1MONTH NUM_DROPPED_CALLS tenure total_drop_calls hh_income;
+10           datalines;
+56         ;
+57         run;
+
+NOTE: The data set UTD.CRICKETNEW has 45 observations and 10 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+58         proc fastclus data = utd.cricketnew
+59         maxclusters = 6 out = clus ;
+60         var
+61         DATA_USED_1MONTH		DATA_3MONTH_TO_DEACT		NUM_IVR_CALLS
+62         AVG_IVR_DURATION	CALL_3MONTHS_TO_DEACT			CALLS_1MONTH
+63         NUM_DROPPED_CALLS				tenure					total_drop_calls
+64         hh_income;
+65         run;
+NOTE: The data set WORK.CLUS has 45 observations and 12 variables.
+NOTE: PROCEDURE FASTCLUS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+66         ** steps: standard -- kmeans -- discrim *;
+67
+68         proc standard data=utd.cricketnew mean=0 std=1 out=standard;
+69         var
+70         DATA_USED_1MONTH		DATA_3MONTH_TO_DEACT		NUM_IVR_CALLS
+71         AVG_IVR_DURATION	CALL_3MONTHS_TO_DEACT			CALLS_1MONTH
+72         NUM_DROPPED_CALLS				tenure					total_drop_calls
+73         hh_income;
+74         run;
+
+NOTE: There were 45 observations read from the data set UTD.CRICKETNEW.
+NOTE: The data set WORK.STANDARD has 45 observations and 10 variables.
+NOTE: PROCEDURE STANDARD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+75         proc fastclus data = work.standard
+76         maxclusters = 6 out = clus_final;
+77         var
+78         DATA_USED_1MONTH		DATA_3MONTH_TO_DEACT		NUM_IVR_CALLS
+79         AVG_IVR_DURATION	CALL_3MONTHS_TO_DEACT			CALLS_1MONTH
+80         NUM_DROPPED_CALLS				tenure					total_drop_calls
+81         hh_income;
+82         run;
+NOTE: The data set WORK.CLUS_FINAL has 45 observations and 12 variables.
+NOTE: PROCEDURE FASTCLUS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+83         proc export data=clus_final dbms=CSV
+84
+85         outfile="TestGroup3_clus_final.csv"
+86
+87         replace;
+88
+89         run;
+90         /**********************************************************************
+91         *   PRODUCT:   SAS
+92         *   VERSION:   9.4
+93         *   CREATOR:   External File Interface
+94         *   DATE:      01JAN20
+95         *   DESC:      Generated SAS Datastep Code
+96         *   TEMPLATE SOURCE:  (None Specified.)
+97         ***********************************************************************/
+98            data _null_;
+99            %let _EFIERR_ = 0; /* set the ERROR detection macro variable */
+100           %let _EFIREC_ = 0;     /* clear export record count macro variable */
+101           file 'TestGroup3_clus_final.csv' delimiter=',' DSD DROPOVER lrecl=32767;
+102           if _n_ = 1 then        /* write column names or labels */
+103            do;
+104              put
+105                 "DATA_USED_1MONTH"
+106              ','
+107                 "DATA_3MONTH_TO_DEACT"
+108              ','
+109                 "NUM_IVR_CALLS"
+110              ','
+111                 "AVG_IVR_DURATION"
+112              ','
+113                 "CALL_3MONTHS_TO_DEACT"
+114              ','
+115                 "CALLS_1MONTH"
+116              ','
+117                 "NUM_DROPPED_CALLS"
+118              ','
+119                 "tenure"
+120              ','
+121                 "total_drop_calls"
+122              ','
+123                 "hh_income"
+124              ','
+125                 "CLUSTER"
+126              ','
+127                 "DISTANCE"
+128              ;
+129            end;
+130          set WORK.CLUS_FINAL end=EFIEOD;
+131              format DATA_USED_1MONTH best12. ;
+132              format DATA_3MONTH_TO_DEACT best12. ;
+133              format NUM_IVR_CALLS best12. ;
+134              format AVG_IVR_DURATION best12. ;
+135              format CALL_3MONTHS_TO_DEACT best12. ;
+136              format CALLS_1MONTH best12. ;
+137              format NUM_DROPPED_CALLS best12. ;
+138              format tenure best12. ;
+139              format total_drop_calls best12. ;
+140              format hh_income best12. ;
+141              format CLUSTER best12. ;
+142              format DISTANCE best12. ;
+143            do;
+144              EFIOUT + 1;
+145              put DATA_USED_1MONTH @;
+146              put DATA_3MONTH_TO_DEACT @;
+147              put NUM_IVR_CALLS @;
+148              put AVG_IVR_DURATION @;
+149              put CALL_3MONTHS_TO_DEACT @;
+150              put CALLS_1MONTH @;
+151              put NUM_DROPPED_CALLS @;
+152              put tenure @;
+153              put total_drop_calls @;
+154              put hh_income @;
+155              put CLUSTER @;
+156              put DISTANCE ;
+157              ;
+158            end;
+159           if _ERROR_ then call symputx('_EFIERR_',1);  /* set ERROR detection macro variable */
+160           if EFIEOD then call symputx('_EFIREC_',EFIOUT);
+161           run;
+NOTE: 46 records were written to the file 'TestGroup3_clus_final.csv'.
+      The minimum record length was 118.
+      The maximum record length was 172.
+NOTE: There were 45 observations read from the data set WORK.CLUS_FINAL.
+45 records created in TestGroup3_clus_final.csv from WORK.CLUS_FINAL.
+NOTE: "TestGroup3_clus_final.csv" file was successfully created.
+NOTE: PROCEDURE EXPORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
